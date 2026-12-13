@@ -38,6 +38,8 @@ relay_timeout_ms = 3000
 | `opendesk relay` | `--bind`、`--port`、`--tcp-port`、`--max-sessions`、`--max-bandwidth-mbps` | QUIC 47822 + TCP 47823（可配 443） |
 | `opendesk host` | `--relay ADDR`、`--relay-tcp ADDR`、`--no-relay` | 建立中继反向隧道 |
 | `opendesk connect` | `--relay`、`--no-direct`、`--direct`、`--no-relay` | 默认直连优先/失败中继 |
+| `opendesk service` | `install`、`uninstall`、`start`、`stop`、`status` | Windows 服务化（Phase A） |
+| `opendesk agent` | `--pipe NAME`、`--data-dir DIR` | 服务在用户会话拉起的 agent |
 
 常用：
 
