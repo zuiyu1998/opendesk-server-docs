@@ -3,33 +3,13 @@
 > 这是当前 opendesk Rust 代码的公开接口映射，**不是线协议规范**。
 > 其他语言实现只需遵循 [api.md](api.md) 的字节格式与状态机；本页仅用于对照/嵌入测试。
 
-## 1. ID 服务（`src/ids.rs`）
+## 1. ID 客户端协议（`src/ids.rs`）
+
+> 本地 ID 服务端已移除；以下仅保留客户端侧接口。
 
 ```rust
 pub const ids::ALPN: &[u8] = b"opendesk-id/1";
 pub const ids::DEFAULT_PORT: u16 = 47821;
-
-pub struct IdRelay {
-    pub addr: String,      // QUIC 中继
-    pub tcp_addr: String,  // TCP/TLS 中继
-    pub secret: String,    // 与中继共享
-}
-
-pub fn ids::start_server(
-    store: &Store,
-    bind: &str,
-    port: u16,
-    stop: Arc<AtomicBool>,
-    relay: Option<IdRelay>,
-) -> Result<IdServer>;
-
-pub fn ids::run_server(bind: String, port: u16, relay: Option<IdRelay>) -> Result<()>;
-
-impl IdServer {
-    pub local_addr: SocketAddr;
-    pub fn stop(&self);
-    pub fn join(self) -> Result<()>;
-}
 
 pub fn ids::spawn_registrar(
     server: String,
@@ -208,9 +188,7 @@ pub struct ConnectionSection {
 
 ```bash
 cargo test --lib                 # 单元（票据/消息/IPv6/限速）
-cargo test --test punch_session  # 打洞信令 + 自动直连
-cargo test --test relay_session  # QUIC 中继
-cargo test --test relay_tcp_session # TCP/TLS 回退
+cargo test --test m2_session     # QUIC 直连回环
 ```
 
 ## 7. 相关文档

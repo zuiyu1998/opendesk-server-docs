@@ -3,6 +3,10 @@
 本文覆盖服务器功能的配置、CLI、端口、部署拓扑、安全边界与验收。协议细节分别见
 [ID 服务](id-service.md)、[中继服务](relay-service.md) 与 [隧道](tunnel.md)。
 
+> **本地 `opendesk id-server` 已移除。** ID 服务协议仍保留在文档中，供外部兼容实现部署；
+> 本项目现在只内置中继、主机、客户端与服务化 agent。按 ID/中继模式需要外部 ID 服务，
+> 纯 `ip:port` 直连不需要。
+
 ## 1. 配置
 
 ```toml
@@ -34,22 +38,20 @@ relay_timeout_ms = 3000
 
 | 进程 | 参数 | 说明 |
 | --- | --- | --- |
-| `opendesk id-server` | `--bind`、`--port`、`--relay ADDR`、`--no-relay` | 地址解析 + 中继票据；secret 取数据目录 |
 | `opendesk relay` | `--bind`、`--port`、`--tcp-port`、`--max-sessions`、`--max-bandwidth-mbps` | QUIC 47822 + TCP 47823（可配 443） |
 | `opendesk host` | `--relay ADDR`、`--relay-tcp ADDR`、`--no-relay` | 建立中继反向隧道 |
 | `opendesk connect` | `--relay`、`--no-direct`、`--direct`、`--no-relay` | 默认直连优先/失败中继 |
-| `opendesk service` | `install`、`uninstall`、`start`、`stop`、`status`、`sas` | Windows 服务化（Phase A/B） |
+| `opendesk service` | `install`、`uninstall`、`start`、`stop`、`status`、`sas` | Windows 服务化（Phase A/B/C） |
 | `opendesk agent` | `--pipe NAME`、`--data-dir DIR` | 服务在用户会话拉起的 agent |
 
 常用：
 
 ```bash
-# 机器 A（公网/可达）：中继 + ID 服务，二者共用 relay.secret
+# 机器 A（公网/可达）：中继；同时另行部署兼容 ID 服务（本项目不再内置）
 opendesk relay --bind 0.0.0.0 --port 47822 --tcp-port 443 --max-bandwidth-mbps 20
-opendesk id-server --bind 0.0.0.0 --port 47821 --relay <A>:47822
 
 # 主机（NAT 后）
-opendesk host --id 123456789 --id-server <A>:47821 \
+opendesk host --id 123456789 --id-server <ID>:47821 \
   --relay <A>:47822 --relay-tcp <A>:443 --token <TOKEN>
 
 # 客户端：默认直连/打洞优先
@@ -113,11 +115,13 @@ opendesk connect 123456789 --id-server <A>:47821 --token <TOKEN> --no-direct
 ### 8.1 自动化
 
 ```bash
-cargo test --all-targets                 # 39 单元 + 10 集成
-cargo test --test punch_session          # 打洞信令 + 自动直连
-cargo test --test relay_session          # QUIC 中继 + 反向隧道
-cargo test --test relay_tcp_session      # TCP/TLS 回退
+cargo test --all-targets                 # 33 单元 + 7 集成（QUIC 直连回环）
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
 ```
+
+> 本地 ID 服务移除后，`punch_session` / `relay_session` / `relay_tcp_session` 集成测试已删除；
+> 中继与打洞路径需用外部 ID 服务手工验收。
 
 ### 8.2 验收标准
 

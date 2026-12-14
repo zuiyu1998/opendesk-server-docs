@@ -383,7 +383,7 @@ relay_timeout_ms = 3000
 CLI（参考命名，可由其他语言实现等价命令）：
 
 ```text
-id-server --bind ADDR --port N --relay ADDR --no-relay
+id-server --bind ADDR --port N --relay ADDR --no-relay  # 外部兼容实现，不属于本仓库
 relay     --bind ADDR --port N --tcp-port N --max-sessions N --max-bandwidth-mbps N
 ```
 

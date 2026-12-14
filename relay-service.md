@@ -121,7 +121,7 @@ opendesk relay --bind 0.0.0.0 --port 47822 --tcp-port 443 \
 
 - `relay.secret` 默认在数据目录；ID 服务必须使用同一个文件。
 - `tcp_port = 443` 需要权限与防火墙放行；未放行时保留 47823。
-- 测试：`cargo test --test relay_session`、`cargo test --test relay_tcp_session`。
+- 测试：本地 ID 服务移除后，中继路径需用外部 ID 服务手工验收。
 
 ## 9. 相关文档
 

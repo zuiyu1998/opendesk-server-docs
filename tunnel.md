@@ -126,8 +126,7 @@ pub struct SessionIo {
 
 ## 9. 测试
 
-- `tests/punch_session.rs`：ID 控制 + LookupPunch/Punch + 自动直连。
-- `cargo test --test relay_session` / `--test relay_tcp_session`：中继路径。
+- 本地 ID 服务移除后，ID/打洞/中继路径需用外部兼容 ID 服务手工验收。
 - 手工 NAT 矩阵（家用 NAT/对称 NAT/CGNAT/UDP 封锁）需在真实部署环境执行。
 - 30 min 直连长稳压测已通过；中继/TCP 回退做过短时冒烟。
 

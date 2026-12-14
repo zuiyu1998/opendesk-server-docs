@@ -1,4 +1,8 @@
-# ID 服务
+# ID 服务协议
+
+> **本项目已移除本地 `opendesk id-server` 实现。** 本文描述 `opendesk-id/1` 协议，供外部
+> 兼容实现或自行部署参考；本项目仅保留主机注册、客户端查询/控制/票据获取代码。
+> 纯 `ip:port` 直连不需要 ID 服务；按 ID、打洞、中继模式才需要。
 
 ID 服务是 opendesk 的**会合/信令服务**：把 6–12 位数字 ID 解析成主机地址，签发中继票据，
 并在打洞时向主机推送客户端观察地址。它不参与主机身份认证，也不转发画面/音频。
@@ -7,7 +11,7 @@ ID 服务是 opendesk 的**会合/信令服务**：把 6–12 位数字 ID 解�
 
 | 项目 | 值 |
 | --- | --- |
-| 进程 | `opendesk id-server` |
+| 进程 | 外部兼容实现（本仓库不再提供 `opendesk id-server`） |
 | 传输 | QUIC + TLS 1.3 |
 | ALPN | `opendesk-id/1` |
 | 默认端口 | UDP 47821 |
@@ -143,12 +147,13 @@ tcp_port = 443
 ```
 
 ```bash
-opendesk id-server --bind 0.0.0.0 --port 47821 --relay <relay>:47822
+# 由外部兼容实现提供，启动命令取决于该实现
+# 本项目不再提供 `opendesk id-server`
 ```
 
-- `--relay` 启用中继票据签发；TCP 地址按 `[relay].tcp_port` 推导。
-- `--no-relay` 关闭票据/中继信息（客户端只能直连）。
-- 测试：`cargo test --lib ids`、`cargo test --test punch_session`。
+- 外部实现需支持等价的 `--relay` 中继票据签发；TCP 地址按 `[relay].tcp_port` 推导。
+- 需支持关闭票据/中继信息（客户端只能直连）的部署模式。
+- 测试：`cargo test --lib ids`（客户端协议/校验）。
 
 ## 8. 相关文档
 
