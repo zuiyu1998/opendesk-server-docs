@@ -11,7 +11,7 @@
 | [relay-service.md](relay-service.md) | 中继服务 | QUIC/TCP 监听、`AllocateHost`/`ConnectClient` 配对、嵌套 TLS、票据、限速/指标 |
 | [tunnel.md](tunnel.md) | 隧道与 NAT 打洞 | 候选地址、打洞流程、直连优先、自动中继回退、路径显示 |
 | [deployment.md](deployment.md) | 部署与验收 | TOML/CLI、端口、`relay.secret`、IPv6/TCP 443、安全、测试与长稳 |
-| [service.md](service.md) | 服务化与会话（Phase A/B） | Windows 服务 + 用户/SYSTEM 会话 agent + IPC 校验/心跳/优雅停止 |
+| [service.md](service.md) | 服务化与会话（Phase A/B/C） | Windows 服务 + 用户/SYSTEM agent + IPC 校验/远程 SAS/优雅停止 |
 | [api.md](api.md) | 实现 API（语言无关） | 线格式、消息表、状态机、跨语言实现指南、测试向量 |
 | [api-rust.md](api-rust.md) | Rust 参考实现 | 当前 Rust 代码的公开函数/类型映射（非规范） |
 
@@ -81,7 +81,7 @@ flowchart LR
 
 ## 验收摘要
 
-- 38 单元 + 10 集成测试通过（含 `punch_session`、`relay_session`、`relay_tcp_session`）。
+- 39 单元 + 10 集成测试通过（含 `punch_session`、`relay_session`、`relay_tcp_session`）。
 - 30 分钟直连压测：1800 s / 36000 帧（20.0 fps）、0 断线，RSS 漂移 0.0% / 0.2%。
 - 发布版 TCP 回退冒烟：5.1 s / 100 帧（19.8 fps），主机 `path="relay-tcp"`。
 

@@ -1,10 +1,11 @@
-# 服务化与会话（Phase A/B）
+# 服务化与会话（Phase A/B/C）
 
-本文描述已实现的 **Windows 服务 + 用户/SYSTEM 会话 agent + 命名管道心跳** 模型。
+本文描述已实现的 **Windows 服务 + 用户/SYSTEM 会话 agent + 命名管道 IPC** 模型。
 Phase A 解决“开机自启、UI 关闭后继续、agent 崩溃自动重启”；
-Phase B 增加登录界面 SYSTEM agent、IPC ACL/进程校验、优雅停止与本地 `SendSAS`。
+Phase B 增加登录界面 SYSTEM agent、IPC 校验、优雅停止与本地 `SendSAS`；
+Phase C 增加 **远程 SAS（Ctrl+Alt+End）** 与 **按目标用户 SID 收紧 IPC ACL**。
 
-> 仍未完成：完整的 Winlogon/UAC 安全桌面操作、远程 SAS 触发、多会话、自动更新。
+> 仍未完成：完整 Winlogon/UAC 安全桌面操作、多会话/会话选择、自动更新。
 
 ## 1. 组件
 
@@ -71,7 +72,8 @@ opendesk service uninstall
 ## 4. IPC 心跳
 
 - 每次拉起 agent 生成随机管道名：`\\.\pipe\opendesk-service-<16 hex>`；
-- 服务用 SDDL `D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;IU)` 创建管道（SYSTEM/管理员/交互用户）；
+- 服务用 SDDL `D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;<目标用户 SID>)` 创建管道；
+  SYSTEM agent 的目标 SID 为 SYSTEM；SID 查询失败时才回退到交互用户；
 - agent 连接后发送 `READY\n`，随后每 5 s 发送 `PING\n`；
 - 服务校验客户端：
   - `GetNamedPipeClientProcessId` 取 PID；
@@ -81,12 +83,12 @@ opendesk service uninstall
 - 服务停止或会话切换时先发送 `STOP\n`，agent 优雅停止 host；最多等 6 s，再强制终止；
 - 管道名通过 agent 命令行传入。
 
-剩余风险：ACL 允许所有交互用户，仍依赖随机管道名 + 会话/路径校验；Phase C 可进一步收紧到
-具体用户 SID、进程签名与消息认证。
+**远程 SAS**：远程客户端按 `Ctrl+Alt+End` 时，主机不注入本地 End，而是通过 agent 管道发送
+`SAS\n`；服务收到后调用 `SendSAS`，等价 Ctrl+Alt+Del。仍受系统策略与安全桌面权限限制。
 
 ## 5. 会话与生命周期
 
-| 场景 | Phase A/B 行为 |
+| 场景 | Phase A/B/C 行为 |
 | --- | --- |
 | 开机未登录 | 无用户令牌，使用 SYSTEM 令牌在活动会话拉起 agent（登录界面） |
 | 用户登录 | 检测到用户令牌，切换为普通用户 agent（使用用户数据目录） |
@@ -98,21 +100,23 @@ opendesk service uninstall
 | 服务停止 | 发送 STOP，agent 优雅停止 host；超时后强制终止 |
 | 更新 | 需停止服务/替换 exe/重启；自动更新未实现 |
 
-`opendesk service sas` 可在服务进程本地调用 `SendSAS` 触发 Ctrl+Alt+Del；远程客户端触发
-SAS 需要后续协议/IPC 扩展。
+`opendesk service sas` 可在服务进程本地调用 `SendSAS`；远程客户端按 **Ctrl+Alt+End** 通过
+agent 管道触发同一路径。
 
 ## 6. 限制
 
 - **登录界面/UAC 仍不完整**：已能在无用户令牌时用 SYSTEM agent 进入活动会话，但 Winlogon/
-  UAC 安全桌面的捕获/注入、远程 SAS 尚未完整验证；当前 `service sas` 仅本地触发。
+  UAC 安全桌面的捕获/注入尚未完整验证；远程 `Ctrl+Alt+End` 是否能穿透 UAC 取决于安全桌面
+  权限与系统策略。
 - **单会话**：只跟踪活动控制台会话；不支持多会话并发/会话选择。
 - **无 UI IPC**：服务不提供状态查询给 GUI；用 `opendesk service status`。
-- **管道 ACL 为交互用户级**：已加 SDDL + PID/会话/路径校验，但未收紧到具体用户 SID/签名。
+- **管道 ACL 已按用户 SID**：SDDL 允许 SYSTEM/Administrators/目标用户；仍建议后续加进程
+  签名与消息认证。
 - **自动更新未实现**：需停服务、替换 exe、重启。
 - **未做真实系统服务安装验证**：代码已实现，安装/启动需要管理员权限；当前开发环境未执行
   `service install`（避免修改系统服务）。
 
-## 7. 验收清单（Phase A/B）
+## 7. 验收清单（Phase A/B/C）
 
 - [ ] 管理员执行 `service install`，`sc query opendesk-service` 显示存在；
 - [ ] `service start` 后服务状态 Running；
@@ -122,15 +126,17 @@ SAS 需要后续协议/IPC 扩展。
 - [ ] 结束 agent 进程，2–5 s 内自动重启；
 - [ ] `service stop` 后 agent 在 6 s 内优雅退出；
 - [ ] `service sas` 能触发 Ctrl+Alt+Del（系统策略允许时）；
-- [ ] 非法进程连接命名管道被会话/路径校验拒绝；
+- [ ] 远程客户端按 `Ctrl+Alt+End`，服务日志出现 SAS 请求并触发安全桌面（实机验证）；
+- [ ] 非法进程连接命名管道被用户 SID/会话/路径校验拒绝；
 - [ ] `service uninstall` 删除服务；
 - [ ] 用户 `%APPDATA%\opendesk` 下生成 config/token/id/证书。
 
-## 8. 后续（Phase C）
+## 8. 剩余（Phase D）
 
-- Winlogon/UAC 安全桌面完整支持、远程 SAS 触发；
-- IPC 收紧到具体用户 SID + 进程签名 + 消息认证；
-- 自动更新、多会话、会话选择与隐私策略；
+- Winlogon/UAC 安全桌面完整支持与实机验证；
+- 多会话、会话选择与隐私策略；
+- 自动更新；
+- IPC 进程签名/消息认证；
 - 网络进服务/共享内存送帧（可选架构演进）。
 
 ## 9. 相关文档

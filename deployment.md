@@ -113,7 +113,7 @@ opendesk connect 123456789 --id-server <A>:47821 --token <TOKEN> --no-direct
 ### 8.1 自动化
 
 ```bash
-cargo test --all-targets                 # 38 单元 + 10 集成
+cargo test --all-targets                 # 39 单元 + 10 集成
 cargo test --test punch_session          # 打洞信令 + 自动直连
 cargo test --test relay_session          # QUIC 中继 + 反向隧道
 cargo test --test relay_tcp_session      # TCP/TLS 回退
