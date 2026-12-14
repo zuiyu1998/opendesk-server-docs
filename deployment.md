@@ -115,7 +115,7 @@ opendesk connect 123456789 --id-server <A>:47821 --token <TOKEN> --no-direct
 ### 8.1 自动化
 
 ```bash
-cargo test --all-targets                 # 33 单元 + 7 集成（QUIC 直连回环）
+cargo test --all-targets                 # 37 单元 + 7 集成（QUIC 直连回环）
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 ```
